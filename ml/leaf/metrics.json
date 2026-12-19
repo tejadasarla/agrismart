@@ -1,0 +1,158 @@
+{
+  "model": "MobileNetV2 (ImageNet), blocks 1-15 frozen, block 16 + final conv fine-tuned; float16 TFLite",
+  "classes": 54,
+  "new_crops": [
+    "Chilli",
+    "Groundnut",
+    "Rice"
+  ],
+  "train_photos": {
+    "plantvillage": 7853,
+    "new_crops": 3048
+  },
+  "test_photos": 2348,
+  "test_accuracy_within_crop": 0.9267,
+  "test_accuracy_new_crops": 0.8069,
+  "test_accuracy_plantvillage": 0.9739,
+  "share_sure_new_crops": 0.7391,
+  "accuracy_when_sure_new_crops": 0.8959,
+  "per_crop": {
+    "Apple": {
+      "test_images": 177,
+      "accuracy": 1.0
+    },
+    "Blueberry": {
+      "test_images": 45,
+      "accuracy": 1.0
+    },
+    "Cherry": {
+      "test_images": 90,
+      "accuracy": 1.0
+    },
+    "Chilli": {
+      "test_images": 83,
+      "accuracy": 0.8675
+    },
+    "Corn (maize)": {
+      "test_images": 180,
+      "accuracy": 0.9611
+    },
+    "Grape": {
+      "test_images": 180,
+      "accuracy": 0.9889
+    },
+    "Groundnut": {
+      "test_images": 461,
+      "accuracy": 0.8156
+    },
+    "Orange": {
+      "test_images": 45,
+      "accuracy": 1.0
+    },
+    "Peach": {
+      "test_images": 90,
+      "accuracy": 1.0
+    },
+    "Pepper bell": {
+      "test_images": 90,
+      "accuracy": 0.9889
+    },
+    "Potato": {
+      "test_images": 113,
+      "accuracy": 0.9912
+    },
+    "Raspberry": {
+      "test_images": 45,
+      "accuracy": 1.0
+    },
+    "Rice": {
+      "test_images": 119,
+      "accuracy": 0.7311
+    },
+    "Soybean": {
+      "test_images": 45,
+      "accuracy": 1.0
+    },
+    "Squash": {
+      "test_images": 45,
+      "accuracy": 1.0
+    },
+    "Strawberry": {
+      "test_images": 90,
+      "accuracy": 1.0
+    },
+    "Tomato": {
+      "test_images": 450,
+      "accuracy": 0.9267
+    }
+  },
+  "tflite_accuracy_new_crops": 0.8054,
+  "tflite_accuracy_plantvillage_sample": 0.9725,
+  "tflite_size_mb": 4.66,
+  "new_crop_recall": {
+    "Chilli: Cercospora leaf spot": 0.87,
+    "Chilli: Mites and thrips": 0.882,
+    "Chilli: Nutrition deficiency": 0.875,
+    "Chilli: Powdery mildew": 0.938,
+    "Chilli: healthy": 0.727,
+    "Groundnut: Early leaf spot": 0.699,
+    "Groundnut: Late leaf spot": 0.913,
+    "Groundnut: Nutrition deficiency": 0.86,
+    "Groundnut: Rust": 0.824,
+    "Groundnut: healthy": 0.836,
+    "Rice: Bacterial leaf blight": 0.556,
+    "Rice: Brown spot": 0.793,
+    "Rice: Leaf blast": 0.7,
+    "Rice: Leaf scald": 0.647,
+    "Rice: Narrow brown spot": 0.778,
+    "Rice: healthy": 0.882
+  },
+  "top_confusions": [
+    [
+      "Groundnut: Early leaf spot",
+      "Groundnut: healthy",
+      26
+    ],
+    [
+      "Groundnut: healthy",
+      "Groundnut: Early leaf spot",
+      21
+    ],
+    [
+      "Groundnut: Early leaf spot",
+      "Groundnut: Nutrition deficiency",
+      6
+    ],
+    [
+      "Groundnut: Early leaf spot",
+      "Groundnut: Late leaf spot",
+      5
+    ],
+    [
+      "Groundnut: Late leaf spot",
+      "Groundnut: Early leaf spot",
+      5
+    ],
+    [
+      "Corn (maize): Cercospora leaf spot Gray leaf spot",
+      "Corn (maize): Northern Leaf Blight",
+      4
+    ],
+    [
+      "Groundnut: Early leaf spot",
+      "Groundnut: Rust",
+      3
+    ],
+    [
+      "Groundnut: Late leaf spot",
+      "Groundnut: Rust",
+      3
+    ]
+  ],
+  "sources": {
+    "Rice": "Project-AgML/rice_leaf_disease_classification_bd (CC BY 4.0)",
+    "Groundnut": "Project-AgML/groundnut_leaf_disease_classification_2 (Aishwarya & Reddy 2023, Koppal, Karnataka)",
+    "Chilli": "Project-AgML/COLD_chili_leaf_disease_classification, raw photos (CC BY 4.0)",
+    "PlantVillage": "spMohanty/PlantVillage-Dataset subset (CC BY-SA 3.0)"
+  }
+}

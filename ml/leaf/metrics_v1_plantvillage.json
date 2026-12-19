@@ -1,0 +1,70 @@
+{
+  "classes": 38,
+  "train_images": 7853,
+  "val_images": 1684,
+  "test_images": 1685,
+  "test_top1": 0.9442,
+  "test_top3": 0.9935,
+  "tflite_test_top1": 0.943,
+  "tflite_size_mb": 4.63,
+  "share_of_predictions_at_or_above_80pct": 0.8902,
+  "accuracy_when_at_or_above_80pct": 0.9813,
+  "lowest_recall": [
+    [
+      "Tomato: Early blight",
+      0.644
+    ],
+    [
+      "Tomato: Septoria leaf spot",
+      0.711
+    ],
+    [
+      "Tomato: Target Spot",
+      0.822
+    ],
+    [
+      "Potato: healthy",
+      0.826
+    ],
+    [
+      "Corn (maize): Northern Leaf Blight",
+      0.844
+    ],
+    [
+      "Tomato: Spider mites Two-spotted spider mite",
+      0.867
+    ]
+  ],
+  "top_confusions": [
+    [
+      "Corn (maize): Northern Leaf Blight",
+      "Corn (maize): Cercospora leaf spot Gray leaf spot",
+      6
+    ],
+    [
+      "Corn (maize): Cercospora leaf spot Gray leaf spot",
+      "Corn (maize): Northern Leaf Blight",
+      4
+    ],
+    [
+      "Tomato: Early blight",
+      "Tomato: Late blight",
+      4
+    ],
+    [
+      "Potato: Late blight",
+      "Tomato: Late blight",
+      3
+    ],
+    [
+      "Tomato: Septoria leaf spot",
+      "Tomato: Leaf Mold",
+      3
+    ],
+    [
+      "Tomato: Spider mites Two-spotted spider mite",
+      "Tomato: Target Spot",
+      3
+    ]
+  ]
+}
