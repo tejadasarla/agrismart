@@ -90,8 +90,9 @@ class _AlertsScreenState extends State<AlertsScreen> {
     if (!t.isBefore(today)) {
       return '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
     }
-    if (!t.isBefore(today.subtract(const Duration(days: 1))))
+    if (!t.isBefore(today.subtract(const Duration(days: 1)))) {
       return L.t('yesterday');
+    }
     return '${t.day} ${_months[t.month - 1]}';
   }
 

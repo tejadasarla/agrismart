@@ -12,6 +12,7 @@ import 'screens/ask_screen.dart';
 import 'screens/auth_screens.dart';
 import 'screens/draw_field_screen.dart';
 import 'screens/field_details_screen.dart';
+import 'screens/field_scans_screen.dart';
 import 'screens/fields_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/intercrop_screen.dart';
@@ -72,6 +73,8 @@ GoRouter buildRouter() => GoRouter(
         GoRoute(path: '/soil/:fieldId', builder: (_, s) => SoilCardScreen(fieldId: s.pathParameters['fieldId']!)),
         GoRoute(path: '/yield/:fieldId', builder: (_, s) => YieldScreen(fieldId: s.pathParameters['fieldId']!)),
         GoRoute(path: '/intercrop/:fieldId', builder: (_, s) => IntercropScreen(fieldId: s.pathParameters['fieldId']!)),
+        GoRoute(path: '/scans', builder: (_, __) => const FieldScansScreen()),
+        GoRoute(path: '/scans/:fieldId', builder: (_, s) => FieldScansScreen(fieldId: s.pathParameters['fieldId']!)),
         GoRoute(path: '/alerts', builder: (_, __) => const AlertsScreen()),
         GoRoute(path: '/scheme/:id', builder: (_, s) => SchemeDetailScreen(id: s.pathParameters['id']!)),
         GoRoute(
@@ -91,7 +94,9 @@ GoRouter buildRouter() => GoRouter(
                 ],
               ),
             ]),
-            StatefulShellBranch(routes: [GoRoute(path: '/scan', builder: (_, __) => const ScanScreen())]),
+            StatefulShellBranch(routes: [
+              GoRoute(path: '/scan', builder: (_, s) => ScanScreen(fieldId: s.uri.queryParameters['field'])),
+            ]),
             StatefulShellBranch(routes: [GoRoute(path: '/schemes', builder: (_, __) => const SchemesScreen())]),
             StatefulShellBranch(routes: [GoRoute(path: '/me', builder: (_, __) => const ProfileScreen())]),
           ],

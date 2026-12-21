@@ -8,6 +8,8 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/field_form.dart';
 import '../widgets/field_thumb.dart';
+import 'field_scans_screen.dart' show trendKey;
+import 'scan_result_screen.dart' show dayMonth;
 import 'soil_card_screen.dart' show monthYear, toneColors;
 
 class FieldDetailsScreen extends StatefulWidget {
@@ -20,8 +22,23 @@ class FieldDetailsScreen extends StatefulWidget {
 class _FieldDetailsScreenState extends State<FieldDetailsScreen> {
   late Future<FarmField> _field = Api.field(widget.id);
   late Future<SoilTest?> _soil = Api.latestSoilTest(widget.id);
+  late Future<List<LeafScan>> _scans = Api.fieldScans(widget.id);
   bool _deleting = false;
   void _reload() => setState(() { _field = Api.field(widget.id); });
+
+  @override
+  void initState() {
+    super.initState();
+    Api.scansChanged.addListener(_reloadScans);
+  }
+
+  @override
+  void dispose() {
+    Api.scansChanged.removeListener(_reloadScans);
+    super.dispose();
+  }
+
+  void _reloadScans() => setState(() { _scans = Api.fieldScans(widget.id); });
 
   Future<void> _openSoilCard() async {
     final saved = await context.push<bool>('/soil/${widget.id}');
@@ -134,6 +151,14 @@ class _FieldDetailsScreenState extends State<FieldDetailsScreen> {
             test: snap.data,
             loading: snap.connectionState != ConnectionState.done,
             onTap: _openSoilCard,
+          ),
+        ),
+        const SizedBox(height: 10),
+        FutureBuilder<List<LeafScan>>(
+          future: _scans,
+          builder: (context, snap) => _ScanSummary(
+            scans: snap.connectionState == ConnectionState.done ? snap.data ?? const [] : null,
+            onTap: () => context.push('/scans/${f.id}'),
           ),
         ),
         const SizedBox(height: 16),
@@ -259,4 +284,65 @@ class _SoilSummary extends StatelessWidget {
         decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
         child: Text(text, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: fg)),
       );
+}
+
+/// Newest leaf check for this field and the trend; opens the full history.
+class _ScanSummary extends StatelessWidget {
+  final List<LeafScan>? scans; // null while loading
+  final VoidCallback onTap;
+  const _ScanSummary({required this.scans, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final list = scans;
+    final latest = list == null || list.isEmpty ? null : list.first;
+    final sick = latest != null && !latest.isHealthy && !latest.isUnclear;
+    final trend = list == null ? ScanTrend.first : scanTrend(list);
+    final trendColor = switch (trend) {
+      ScanTrend.healthy || ScanTrend.better => AppColors.good,
+      ScanTrend.worse || ScanTrend.newProblem => AppColors.bad,
+      _ => AppColors.warn,
+    };
+
+    final String subtitle;
+    if (list == null) {
+      subtitle = '…';
+    } else if (latest == null) {
+      subtitle = L.t('noScans');
+    } else {
+      subtitle = '${latest.diseaseName} · ${dayMonth(latest.createdAt)}';
+    }
+
+    return AppCard(
+      onTap: onTap,
+      child: Row(children: [
+        Icon(
+          sick ? Icons.coronavirus_outlined : Icons.eco_outlined,
+          color: sick ? AppColors.warn : AppColors.good,
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(L.t('scanHistory'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
+            ),
+            if (trend != ScanTrend.first)
+              Text(
+                L.t(trendKey(trend)),
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: trendColor),
+              ),
+          ]),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          L.t('view'),
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.good),
+        ),
+      ]),
+    );
+  }
 }

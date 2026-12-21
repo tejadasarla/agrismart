@@ -64,6 +64,9 @@ Run from `app/` unless noted.
 - `lib/screens/scan_screen.dart` -> uploads photos to the `leaf-images`
   bucket (`<user id>/<timestamp>/<n>.jpg`) -> `diagnose` function ->
   `scan_result_screen.dart`. Without internet it shows the phone result.
+- Each saved check keeps its `field_id`. `field_scans_screen.dart` (route
+  `/scans/:fieldId`, opened from Field details) lists one field's checks with
+  photos and compares the two newest clear checks (`scanTrend` in `models.dart`).
 
 ## Not built (future scope)
 

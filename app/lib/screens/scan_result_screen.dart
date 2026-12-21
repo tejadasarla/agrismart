@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../i18n.dart';
 import '../models.dart';
@@ -23,7 +24,43 @@ String shortDate(DateTime? d) {
   if (d == null) return '';
   final hour = d.hour % 12 == 0 ? 12 : d.hour % 12;
   final min = d.minute.toString().padLeft(2, '0');
-  return '${d.day} ${_months[d.month - 1]}, $hour:$min ${d.hour < 12 ? 'am' : 'pm'}';
+  return '${dayMonth(d)}, $hour:$min ${d.hour < 12 ? 'am' : 'pm'}';
+}
+
+/// "14 Dec"
+String dayMonth(DateTime? d) => d == null ? '' : '${d.day} ${_months[d.month - 1]}';
+
+/// "Mild", "Moderate" or "Severe" in the app language; empty for none or unknown.
+String severityText(String? severity) =>
+    const ['mild', 'moderate', 'severe'].contains(severity) ? L.t('sev_$severity') : '';
+
+/// Asks before deleting leaf checks; their photos are deleted too.
+/// [allFields]: the farmer's whole history, not one field's.
+Future<bool> confirmDeleteChecks(BuildContext context, int count, {bool allFields = false}) async {
+  final String title;
+  if (count == 1) {
+    title = L.t('deleteCheckQ');
+  } else {
+    title = L.f(allFields ? 'deleteAllMyChecksQ' : 'deleteChecksQ', {'n': count});
+  }
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(title),
+      content: Text(L.t('deleteCheckBody')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(L.t('cancel'))),
+        TextButton(
+          onPressed: () => Navigator.pop(c, true),
+          child: Text(
+            L.t('deleteBtn'),
+            style: const TextStyle(color: AppColors.bad, fontWeight: FontWeight.w700),
+          ),
+        ),
+      ],
+    ),
+  );
+  return ok == true;
 }
 
 Widget statusPill(String status) => switch (status) {
@@ -37,6 +74,19 @@ class ScanResultScreen extends StatelessWidget {
   final ScanResultArgs? args;
   const ScanResultScreen({super.key, required this.args});
 
+  Future<void> _delete(BuildContext context, String id) async {
+    if (!await confirmDeleteChecks(context, 1)) return;
+    try {
+      await Api.deleteScan(id);
+    } catch (e) {
+      if (context.mounted) showSnack(context, e.toString());
+      return;
+    }
+    if (!context.mounted) return;
+    showSnack(context, L.t('checkDeleted'));
+    context.pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final a = args;
@@ -49,7 +99,18 @@ class ScanResultScreen extends StatelessWidget {
     final scan = a.scan;
 
     return Scaffold(
-      appBar: AppBar(title: const PageTitle('checkResult')),
+      appBar: AppBar(
+        title: const PageTitle('checkResult'),
+        actions: [
+          // Only saved checks can be deleted (not a phone-only result).
+          if (scan.id != null)
+            IconButton(
+              tooltip: L.t('deleteBtn'),
+              icon: const Icon(Icons.delete_outline),
+              onPressed: () => _delete(context, scan.id!),
+            ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
         children: [
@@ -132,9 +193,10 @@ class _Summary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final severity = severityText(scan.severity);
     final details = [
       cap(scan.crop),
-      if (scan.severity != null && scan.severity != 'none') cap(scan.severity),
+      if (severity.isNotEmpty) severity,
     ].join(' · ');
 
     return HeroCard(

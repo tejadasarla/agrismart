@@ -149,8 +149,18 @@ class ErrorBox extends StatelessWidget {
       );
 }
 
-void showSnack(BuildContext context, String text) =>
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+/// Short pop-up message. A new one replaces the old one instead of queueing
+/// (e.g. after deleting several checks quickly). Look: snackBarTheme in theme.dart.
+void showSnack(BuildContext context, String text) => ScaffoldMessenger.of(context)
+  ..hideCurrentSnackBar()
+  ..showSnackBar(SnackBar(
+    content: Row(children: [
+      const Icon(Icons.info_outline, size: 20, color: AppColors.turmeric),
+      const SizedBox(width: 10),
+      Expanded(child: Text(text)),
+    ]),
+    duration: const Duration(seconds: 3),
+  ));
 
 /// Dropdown with a label. DropdownButtonFormField.value is deprecated, so we
 /// wrap a plain DropdownButton instead.

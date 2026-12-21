@@ -402,6 +402,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         value: d.fields.isEmpty ? null : L.f('nOfM', {'n': d.soilCards, 'm': d.fields.length}),
         onTap: _openSoilCard,
       ),
+      _row(Icons.center_focus_weak, L.t('myScans'), onTap: () => context.push('/scans')),
       _row(Icons.language, L.t('languageRow'), value: L.language(lang).name, onTap: _pickLanguage),
       ValueListenableBuilder<bool>(
         valueListenable: Settings.readAloud,

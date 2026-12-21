@@ -24,6 +24,9 @@ class Api {
 
   /// Bumped when the Home tab is tapped, so Home always shows fresh data.
   static final homeRefresh = ValueNotifier<int>(0);
+
+  /// Bumped after a leaf check is saved, so field histories reload.
+  static final scansChanged = ValueNotifier<int>(0);
   // Edge functions
   static Future<Map<String, dynamic>> _fn(String name, Map<String, dynamic> body) async {
     try {
@@ -59,14 +62,17 @@ class Api {
     required List<String> paths,
     Map<String, dynamic>? cnn,
     String? fieldId,
-  }) =>
-      _fn('diagnose', {
-        'crop': crop,
-        'image_paths': paths,
-        if (cnn != null) 'cnn': cnn,
-        if (fieldId != null) 'field_id': fieldId,
-        'language': L.lang.value,
-      });
+  }) async {
+    final res = await _fn('diagnose', {
+      'crop': crop,
+      'image_paths': paths,
+      if (cnn != null) 'cnn': cnn,
+      if (fieldId != null) 'field_id': fieldId,
+      'language': L.lang.value,
+    });
+    scansChanged.value++;
+    return res;
+  }
 
   static Future<Map<String, dynamic>> ask(
     String question, {
@@ -195,12 +201,76 @@ class Api {
   static Future<String> leafPhotoUrl(String path) =>
       sb.storage.from('leaf-images').createSignedUrl(path, 3600);
 
-  static Future<List<LeafScan>> scans() async {
+  static Future<List<LeafScan>> scans({int limit = 20}) async {
     final rows = await sb
         .from('disease_scans')
         .select()
         .order('created_at', ascending: false)
-        .limit(20);
+        .limit(limit);
+    return rows.map(LeafScan.fromRow).toList();
+  }
+
+  /// Deletes one leaf check and its photos.
+  static Future<void> deleteScan(String id) async {
+    final rows = await _deleteScans(() => sb.from('disease_scans').delete().eq('id', id).select('image_paths'));
+    if (rows.isEmpty) throw ApiException(L.t('deleteFailed'));
+  }
+
+  /// Deletes every leaf check linked to a field, and their photos. Returns how many.
+  static Future<int> deleteFieldScans(String fieldId) async {
+    final rows = await _deleteScans(
+      () => sb.from('disease_scans').delete().eq('field_id', fieldId).select('image_paths'),
+    );
+    if (rows.isEmpty) throw ApiException(L.t('deleteFailed'));
+    return rows.length;
+  }
+
+  /// Deletes all of the farmer's leaf checks, and their photos. Returns how many.
+  static Future<int> deleteAllScans() async {
+    final uid = sb.auth.currentUser!.id;
+    final rows = await _deleteScans(
+      () => sb.from('disease_scans').delete().eq('user_id', uid).select('image_paths'),
+    );
+    if (rows.isEmpty) throw ApiException(L.t('deleteFailed'));
+    return rows.length;
+  }
+
+  // The rows go first: if removing a photo fails, the leftover file is still private.
+  // RLS only lets a farmer delete their own rows; anything else comes back as no rows.
+  static Future<List<Map<String, dynamic>>> _deleteScans(
+    Future<List<Map<String, dynamic>>> Function() delete,
+  ) async {
+    try {
+      final rows = await delete();
+      await _removeLeafPhotos(rows);
+      if (rows.isNotEmpty) scansChanged.value++;
+      return rows;
+    } catch (e) {
+      debugPrint('Delete leaf checks failed: $e');
+      throw ApiException(L.t('deleteFailed'));
+    }
+  }
+
+  static Future<void> _removeLeafPhotos(List<Map<String, dynamic>> rows) async {
+    final paths = [
+      for (final r in rows) ...((r['image_paths'] as List?)?.cast<String>() ?? const <String>[]),
+    ];
+    if (paths.isEmpty) return;
+    try {
+      await sb.storage.from('leaf-images').remove(paths);
+    } catch (e) {
+      debugPrint('Could not remove leaf photos: $e');
+    }
+  }
+
+  /// Leaf checks linked to one field, newest first.
+  static Future<List<LeafScan>> fieldScans(String fieldId) async {
+    final rows = await sb
+        .from('disease_scans')
+        .select()
+        .eq('field_id', fieldId)
+        .order('created_at', ascending: false)
+        .limit(50);
     return rows.map(LeafScan.fromRow).toList();
   }
 

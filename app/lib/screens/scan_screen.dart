@@ -15,7 +15,9 @@ import 'scan_result_screen.dart';
 const _maxPhotos = 5;
 
 class ScanScreen extends StatefulWidget {
-  const ScanScreen({super.key});
+  /// Field to link the check to, e.g. when opened from a field's leaf check history.
+  final String? fieldId;
+  const ScanScreen({super.key, this.fieldId});
 
   @override
   State<ScanScreen> createState() => _ScanScreenState();
@@ -34,6 +36,28 @@ class _ScanScreenState extends State<ScanScreen> {
   void initState() {
     super.initState();
     _loadFields();
+    Api.scansChanged.addListener(_reloadHistory);
+  }
+
+  @override
+  void dispose() {
+    Api.scansChanged.removeListener(_reloadHistory);
+    super.dispose();
+  }
+
+  // A check was saved or deleted somewhere (e.g. from its result screen).
+  void _reloadHistory() {
+    setState(() {
+      _history = Api.scans();
+    });
+  }
+
+  // The tab stays alive, so a later "/scan?field=..." arrives here.
+  @override
+  void didUpdateWidget(ScanScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final id = widget.fieldId;
+    if (id != null && id != oldWidget.fieldId) _useField(id);
   }
 
   Future<void> _loadFields() async {
@@ -42,14 +66,21 @@ class _ScanScreenState extends State<ScanScreen> {
       if (!mounted) return;
       setState(() {
         _fields = fields;
-        if (fields.isNotEmpty) {
-          _fieldId = fields.first.id;
-          final crop = fields.first.crop;
-          if (crop != null && scanCropChoices.contains(crop)) _crop = crop;
-        }
+        _useField(widget.fieldId ?? '');
+        if (_fieldId.isEmpty && fields.isNotEmpty) _useField(fields.first.id);
       });
     } catch (_) {
       // Offline: the check still works without a field.
+    }
+  }
+
+  /// Links the check to field [id] and picks its crop, if that field is loaded.
+  void _useField(String id) {
+    for (final f in _fields) {
+      if (f.id != id) continue;
+      _fieldId = id;
+      final crop = f.crop;
+      if (crop != null && scanCropChoices.contains(crop)) _crop = crop;
     }
   }
 
@@ -300,7 +331,14 @@ class _ScanScreenState extends State<ScanScreen> {
             label: Text(_busy ? L.t('checking') : L.both('checkLeaf')),
           ),
           const SizedBox(height: 24),
-          SectionTitle(L.t('pastScans')),
+          Row(children: [
+            Expanded(child: SectionTitle(L.t('pastScans'))),
+            // Full history: photos, field names, swipe to delete.
+            TextButton(
+              onPressed: () => context.push('/scans'),
+              child: Text(L.t('seeAll')),
+            ),
+          ]),
           FutureBuilder<List<LeafScan>>(
             future: _history,
             builder: (context, snap) {
@@ -315,7 +353,7 @@ class _ScanScreenState extends State<ScanScreen> {
                 );
               }
               return Column(children: [
-                for (final s in scans) _HistoryTile(scan: s),
+                for (final s in scans.take(3)) _HistoryTile(scan: s),
               ]);
             },
           ),

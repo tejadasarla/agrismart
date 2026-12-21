@@ -113,5 +113,21 @@ ThemeData buildTheme() {
       indicatorColor: AppColors.turmericSoft,
       labelTextStyle: WidgetStateProperty.all(const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
     ),
+    // Pop-up messages: a rounded soil card floating above the glass bottom bar
+    // and the Scan button, not a flat band across the screen.
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: AppColors.soil,
+      elevation: 6,
+      insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      contentTextStyle: const TextStyle(
+        fontFamily: AppFonts.body,
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+        color: Colors.white,
+      ),
+      actionTextColor: AppColors.turmeric,
+    ),
   );
 }

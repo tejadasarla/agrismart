@@ -89,6 +89,7 @@ class LeafScan {
   final List<String> imagePaths;
   final DateTime? createdAt;
   final bool phoneOnly;
+  final String? fieldId;
 
   LeafScan({
     this.id,
@@ -106,6 +107,7 @@ class LeafScan {
     this.imagePaths = const [],
     this.createdAt,
     this.phoneOnly = false,
+    this.fieldId,
   });
 
   factory LeafScan.fromResponse(
@@ -152,6 +154,7 @@ class LeafScan {
       expertNote: m['expert_note'] as String?,
       imagePaths: (m['image_paths'] as List?)?.cast<String>() ?? const [],
       createdAt: DateTime.tryParse('${m['created_at']}')?.toLocal(),
+      fieldId: m['field_id'] as String?,
     );
   }
 
@@ -162,6 +165,32 @@ class LeafScan {
   }
 
   bool get isHealthy => diseaseName == 'Healthy';
+
+  /// Gemini could not tell (blurry photos, not a leaf).
+  bool get isUnclear => diseaseName.toLowerCase() == 'unclear';
+}
+
+/// How a field's leaves changed between its two newest clear checks.
+enum ScanTrend { first, healthy, better, worse, same, changed, newProblem }
+
+const _severityRank = {'none': 0, 'mild': 1, 'moderate': 2, 'severe': 3};
+
+/// [scans] must be newest first. Unclear checks are skipped.
+ScanTrend scanTrend(List<LeafScan> scans) {
+  final clear = scans.where((s) => !s.isUnclear).toList();
+  if (clear.length < 2) return ScanTrend.first;
+  final now = clear[0];
+  final before = clear[1];
+  if (now.isHealthy) return before.isHealthy ? ScanTrend.healthy : ScanTrend.better;
+  if (before.isHealthy) return ScanTrend.newProblem;
+  if (now.diseaseName.toLowerCase() != before.diseaseName.toLowerCase()) {
+    return ScanTrend.changed;
+  }
+  // Same disease: only Gemini rates severity, so a check without it says nothing.
+  final a = _severityRank[now.severity];
+  final b = _severityRank[before.severity];
+  if (a == null || b == null || a == b) return ScanTrend.same;
+  return a < b ? ScanTrend.better : ScanTrend.worse;
 }
 
 // ---------- Soil Health Card ----------
