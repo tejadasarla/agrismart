@@ -20,6 +20,50 @@ class ApiException implements Exception {
 }
 
 class Api {
+  // Started by the splash screen while its animation plays. The first screen that asks
+  // for the same data takes the result (even if still loading) instead of asking again.
+  static final _warm = <String, (DateTime, Future<Object?>)>{};
+
+  static Future<T> _takeWarm<T>(String key, Future<T> Function() load) {
+    final warm = _warm.remove(key);
+    if (warm == null || DateTime.now().difference(warm.$1) > const Duration(minutes: 2)) return load();
+    // If the early request failed, try once more now.
+    return warm.$2.then((v) => v as T).catchError((Object _) => load());
+  }
+
+  static void _keepWarm(String key, Future<Object?> request) {
+    request.ignore(); // an error is handled by whoever takes it
+    _warm[key] = (DateTime.now(), request);
+  }
+
+  /// Splash screen: start loading what Home shows first (profile, fields, scheme dates,
+  /// and the first field's weather and irrigation advice). Completes when all of it is
+  /// in, failed or not, so the splash can move on as soon as Home is ready.
+  static Future<void> warmUpHome() async {
+    if (sb.auth.currentSession == null) return;
+    final requests = <Future<Object?>>[_profile(), _schemes(), _schemeEvents()];
+    _keepWarm('profile', requests[0]);
+    _keepWarm('schemes', requests[1]);
+    _keepWarm('schemeEvents', requests[2]);
+    final fields = _fields();
+    _keepWarm('fields', fields);
+    requests.add(fields);
+    try {
+      final list = await fields;
+      if (list.isNotEmpty) {
+        final id = list.first.id;
+        final weather = _weather(id);
+        final advice = _advise(id, 'irrigation');
+        _keepWarm('weather:$id', weather);
+        _keepWarm('advise:$id:irrigation:${L.lang.value}', advice);
+        requests.addAll([weather, advice]);
+      }
+    } catch (_) {
+      // Home shows the error and a retry button.
+    }
+    await Future.wait(requests.map((r) => r.then<void>((_) {}, onError: (Object _) {})));
+  }
+
   /// Bumped after any field is added, edited or deleted, so open lists reload themselves.
   static final fieldsChanged = ValueNotifier<int>(0);
 
@@ -53,13 +97,20 @@ class Api {
   }
 
   static Future<Map<String, dynamic>> weather(String fieldId, {bool refresh = false}) =>
+      refresh ? _weather(fieldId, refresh: true) : _takeWarm('weather:$fieldId', () => _weather(fieldId));
+
+  static Future<Map<String, dynamic>> _weather(String fieldId, {bool refresh = false}) =>
       _fn('weather', {'field_id': fieldId, 'refresh': refresh});
 
   /// Sentinel-2 greenness of a field (cached on the server for two days).
   static Future<CropHealth> cropHealth(String fieldId, {bool refresh = false}) async =>
       CropHealth.fromJson(await _fn('crop-health', {'field_id': fieldId, 'refresh': refresh}));
 
-  static Future<Map<String, dynamic>> advise(String fieldId, String type, {bool refresh = false}) =>
+  static Future<Map<String, dynamic>> advise(String fieldId, String type, {bool refresh = false}) => refresh
+      ? _advise(fieldId, type, refresh: true)
+      : _takeWarm('advise:$fieldId:$type:${L.lang.value}', () => _advise(fieldId, type));
+
+  static Future<Map<String, dynamic>> _advise(String fieldId, String type, {bool refresh = false}) =>
       _fn('advise', {'field_id': fieldId, 'type': type, 'language': L.lang.value, 'refresh': refresh});
 
   static Future<Map<String, dynamic>> diagnose({
@@ -286,7 +337,9 @@ class Api {
   static FarmField? cachedField(String id) =>
       cachedFields?.where((f) => f.id == id).firstOrNull;
 
-  static Future<List<FarmField>> fields() async {
+  static Future<List<FarmField>> fields() => _takeWarm('fields', _fields);
+
+  static Future<List<FarmField>> _fields() async {
     final rows = await sb.from('fields').select().order('created_at');
     return cachedFields = rows.map(FarmField.fromMap).toList();
   }
@@ -341,7 +394,9 @@ class Api {
   }
 
   // Profile
-  static Future<Map<String, dynamic>?> profile() async {
+  static Future<Map<String, dynamic>?> profile() => _takeWarm('profile', _profile);
+
+  static Future<Map<String, dynamic>?> _profile() async {
     final uid = sb.auth.currentUser?.id;
     if (uid == null) return null;
     return await sb.from('profiles').select().eq('id', uid).maybeSingle();
@@ -359,11 +414,15 @@ class Api {
   }
 
   // Schemes
-  static Future<List<Map<String, dynamic>>> schemes() async =>
+  static Future<List<Map<String, dynamic>>> schemes() => _takeWarm('schemes', _schemes);
+
+  static Future<List<Map<String, dynamic>>> _schemes() async =>
       List<Map<String, dynamic>>.from(await sb.from('schemes').select().order('category'));
 
   // From 45 days back, so windows that opened recently still show.
-  static Future<List<Map<String, dynamic>>> schemeEvents() async => List<Map<String, dynamic>>.from(await sb
+  static Future<List<Map<String, dynamic>>> schemeEvents() => _takeWarm('schemeEvents', _schemeEvents);
+
+  static Future<List<Map<String, dynamic>>> _schemeEvents() async => List<Map<String, dynamic>>.from(await sb
       .from('scheme_events')
       .select()
       .gte('event_date', DateTime.now().subtract(const Duration(days: 45)).toIso8601String().substring(0, 10))

@@ -29,17 +29,21 @@ import 'screens/splash_screen.dart';
 import 'screens/weather_screen.dart';
 import 'screens/yield_screen.dart';
 import 'services/api.dart';
+import 'services/startup.dart';
 import 'theme.dart';
 
 /// Re-runs the router's redirect whenever the user signs in or out.
 class _AuthRefresh extends ChangeNotifier {
-  late final StreamSubscription<AuthState> _sub;
+  StreamSubscription<AuthState>? _sub;
   _AuthRefresh() {
-    _sub = Supabase.instance.client.auth.onAuthStateChange.listen((_) => notifyListeners());
+    // Supabase finishes starting while the splash is on screen.
+    supabaseReady.future.then((_) {
+      _sub = Supabase.instance.client.auth.onAuthStateChange.listen((_) => notifyListeners());
+    });
   }
   @override
   void dispose() {
-    _sub.cancel();
+    _sub?.cancel();
     super.dispose();
   }
 }

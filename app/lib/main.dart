@@ -6,6 +6,7 @@ import 'config.dart';
 import 'i18n.dart';
 import 'router.dart';
 import 'services/settings.dart';
+import 'services/startup.dart';
 import 'theme.dart';
 
 Future<void> main() async {
@@ -18,11 +19,14 @@ Future<void> main() async {
     runApp(const _MissingConfig());
     return;
   }
+  // Splash first, so its animation starts the moment the app opens; Supabase starts
+  // meanwhile and the splash waits for it before moving on.
+  runApp(AgriSmartApp());
   await Supabase.initialize(
     url: Config.supabaseUrl,
     publishableKey: Config.supabaseAnonKey,
   );
-  runApp(AgriSmartApp());
+  supabaseReady.complete();
 }
 
 class AgriSmartApp extends StatelessWidget {
