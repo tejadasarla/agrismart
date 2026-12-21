@@ -52,6 +52,16 @@ const SEASON_CROPS: Record<string, string[]> = {
   zaid: ["mungbean", "watermelon", "muskmelon", "maize"],
 };
 
+/** Indian crop season for a date, in India time: kharif June-September, rabi October-February,
+ *  zaid March-May. The app uses the same rule (seasonFor in models.dart), so a field's season
+ *  always follows today's date instead of whatever was saved. */
+export function seasonFor(date = new Date()): "kharif" | "rabi" | "zaid" {
+  const month = new Date(date.getTime() + 5.5 * 3_600_000).getUTCMonth() + 1;
+  if (month >= 6 && month <= 9) return "kharif";
+  if (month >= 3 && month <= 5) return "zaid";
+  return "rabi";
+}
+
 export function recommendCrop(field: Field, soil: SoilTest | null, w: Weather) {
   const def = DEFAULT_RATINGS[field.soil_type ?? "other"] ?? DEFAULT_RATINGS.other;
   const r = rateNPK(soil);

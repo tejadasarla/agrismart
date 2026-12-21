@@ -38,7 +38,8 @@ class FarmField {
         lng: (m['centroid_lng'] as num).toDouble(),
         soilType: m['soil_type'] as String?,
         crop: m['crop'] as String?,
-        season: m['season'] as String?,
+        // Always today's season (Kharif / Rabi / Zaid), whatever was saved earlier.
+        season: seasonFor(DateTime.now()),
         waterSource: m['water_source'] as String?,
         boundary: FieldGeometry.fromGeoJson(m['boundary']),
       );
@@ -55,6 +56,14 @@ String cap(String? s) => s == null ? '—' : _cap(s);
 /// Choices shown in the field form (values match the database check constraints).
 const cropChoices = ['rice', 'maize', 'cotton', 'groundnut', 'chickpea', 'pigeonpeas', 'mungbean', 'blackgram', 'other'];
 const seasonChoices = ['kharif', 'rabi', 'zaid'];
+
+/// Indian crop season for a date: Kharif (monsoon, June-September),
+/// Rabi (winter, October-February), Zaid (summer, March-May).
+String seasonFor(DateTime date) => switch (date.month) {
+      >= 6 && <= 9 => 'kharif',
+      >= 3 && <= 5 => 'zaid',
+      _ => 'rabi',
+    };
 const soilChoices = ['black', 'red', 'sandy', 'alluvial', 'loamy', 'clay', 'other'];
 const waterChoices = ['borewell', 'canal', 'well', 'tank', 'rainfed', 'other'];
 

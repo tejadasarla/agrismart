@@ -5,8 +5,8 @@ import { getWeather } from "../_shared/weather.ts";
 import { desDistrict } from "../_shared/districts.ts";
 import { gemini, LANGUAGE_NAME, pickLanguage } from "../_shared/gemini.ts";
 import {
-  COMMODITY, type FertRule, type Field, fertilizerPlan, irrigationAdvice, type LocalYields, recommendCrop, type SoilTest,
-  yieldEstimate,
+  COMMODITY, type FertRule, type Field, fertilizerPlan, irrigationAdvice, type LocalYields, recommendCrop, seasonFor,
+  type SoilTest, yieldEstimate,
 } from "../_shared/agronomy.ts";
 
 const TYPES = ["crop", "fertilizer", "irrigation", "yield"] as const;
@@ -65,8 +65,10 @@ Deno.serve(async (req) => {
       return json({ ...recent[0].result, cached: true });
     }
 
-    const { data: field, error } = await supabase.from("fields").select("*").eq("id", fieldId).single();
-    if (error || !field) throw new HttpError(404, "Field not found.");
+    const { data: saved, error } = await supabase.from("fields").select("*").eq("id", fieldId).single();
+    if (error || !saved) throw new HttpError(404, "Field not found.");
+    // The season always follows today's date, not the value saved with the field.
+    const field = { ...saved, season: seasonFor() };
     const weather = await getWeather(adminClient(), field.centroid_lat, field.centroid_lng);
 
     let result: Record<string, unknown>;

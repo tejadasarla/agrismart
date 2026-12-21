@@ -3,7 +3,7 @@
 import { adminClient, corsHeaders, errorResponse, HttpError, json, readJson, requireUser } from "../_shared/http.ts";
 import { getWeather } from "../_shared/weather.ts";
 import { gemini, geminiModel, LANGUAGE_NAME, pickLanguage } from "../_shared/gemini.ts";
-import { type Field, irrigationAdvice } from "../_shared/agronomy.ts";
+import { type Field, irrigationAdvice, seasonFor } from "../_shared/agronomy.ts";
 
 interface Answer { answer: string; follow_ups: string[] }
 
@@ -38,7 +38,9 @@ Deno.serve(async (req) => {
     let context: Record<string, unknown> = { field: "no field saved yet" };
     let fieldId: string | null = null;
     if (body.field_id) {
-      const { data: field } = await supabase.from("fields").select("*").eq("id", String(body.field_id)).single();
+      const { data: saved } = await supabase.from("fields").select("*").eq("id", String(body.field_id)).single();
+      // The season always follows today's date, not the value saved with the field.
+      const field = saved ? { ...saved, season: seasonFor() } : null;
       if (field) {
         fieldId = field.id;
         const { data: soilRows } = await supabase.from("soil_tests").select("*")

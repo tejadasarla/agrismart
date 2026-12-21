@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../i18n.dart';
 import '../models.dart';
+import '../theme.dart';
 import 'common.dart';
 
 /// Bottom sheet that asks for a field's name, crop, season, soil and water source.
@@ -28,7 +29,8 @@ class _FieldForm extends StatefulWidget {
 class _FieldFormState extends State<_FieldForm> {
   late final _name = TextEditingController(text: widget.initial?.name ?? '');
   late String? _crop = widget.initial?.crop;
-  late String? _season = widget.initial?.season;
+  // Not chosen by the farmer: the season always follows today's date.
+  final _season = seasonFor(DateTime.now());
   late String? _soil = widget.initial?.soilType;
   late String? _water = widget.initial?.waterSource;
 
@@ -43,8 +45,23 @@ class _FieldFormState extends State<_FieldForm> {
           Row(children: [
             Expanded(child: _drop(L.t('crop'), _crop, cropChoices, (v) => setState(() => _crop = v))),
             const SizedBox(width: 10),
-            Expanded(child: _drop(L.t('season'), _season, seasonChoices, (v) => setState(() => _season = v))),
+            Expanded(
+              child: InputDecorator(
+                decoration: InputDecoration(
+                  labelText: L.t('season'),
+                  contentPadding: const EdgeInsets.fromLTRB(14, 9, 8, 9),
+                ),
+                child: Text(cap(_season), style: const TextStyle(fontSize: 16)),
+              ),
+            ),
           ]),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              L.t('seasonAuto'),
+              style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
+            ),
+          ),
           const SizedBox(height: 12),
           Row(children: [
             Expanded(child: _drop(L.t('soil'), _soil, soilChoices, (v) => setState(() => _soil = v))),
