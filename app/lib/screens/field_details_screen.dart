@@ -194,6 +194,13 @@ class _FieldDetailsScreenState extends State<FieldDetailsScreen> {
           icon: const Icon(Icons.grass),
           label: Text(L.t('intercropTitle')),
         ),
+        const SizedBox(height: 10),
+        // Sentinel-2 greenness map: which part of the field is weaker.
+        OutlinedButton.icon(
+          onPressed: () => context.push('/health/${f.id}'),
+          icon: const Icon(Icons.satellite_alt_outlined),
+          label: Text(L.t('cropHealth')),
+        ),
         const SizedBox(height: 16),
         TextButton(
           onPressed: _deleting ? null : () => _delete(f),

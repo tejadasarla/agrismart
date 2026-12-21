@@ -9,7 +9,7 @@ Read `README.md` for the overview and `SETUP.md` for setup steps.
 - `app/lib/services/api.dart` - the only place that talks to Supabase.
 - `supabase/migrations/` - database schema and row-level security.
 - `supabase/seed.sql` - schemes, scheme dates, sample fertilizer doses, sample prices.
-- `supabase/functions/` - Deno edge functions: `weather`, `advise`, `diagnose`;
+- `supabase/functions/` - Deno edge functions: `weather`, `advise`, `diagnose`, `crop-health`;
   shared code in `_shared/`.
 - `ml/` - trained models and training scripts. Do not retrain unless asked.
 
@@ -67,6 +67,17 @@ Run from `app/` unless noted.
 - Each saved check keeps its `field_id`. `field_scans_screen.dart` (route
   `/scans/:fieldId`, opened from Field details) lists one field's checks with
   photos and compares the two newest clear checks (`scanTrend` in `models.dart`).
+
+## Crop health (satellite)
+
+- `crop-health` function -> `_shared/sentinel.ts`: Copernicus Data Space (Sentinel Hub
+  Statistical + Process APIs, secrets `CDSE_CLIENT_ID` / `CDSE_CLIENT_SECRET`). Daily
+  NDVI means for 150 days (days with >= 70% of the field cloud-free, SCL mask) and a
+  10 m RGBA PNG of the newest clear day (red = (NDVI + 1) * 127.5, alpha = clear).
+  Cached in `crop_health` for 48 h (6 h minimum on refresh) and when the field is edited.
+- App: `lib/ndvi.dart` decodes the PNG, finds weak pixels (0.1 below the field average,
+  only when the average is >= 0.3) and colours the map; `crop_health_screen.dart`
+  (route `/health/:fieldId`). Keep the "Contains modified Copernicus Sentinel data" line.
 
 ## Not built (future scope)
 

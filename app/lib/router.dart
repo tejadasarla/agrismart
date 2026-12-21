@@ -10,6 +10,7 @@ import 'screens/advice_screen.dart';
 import 'screens/alerts_screen.dart';
 import 'screens/ask_screen.dart';
 import 'screens/auth_screens.dart';
+import 'screens/crop_health_screen.dart';
 import 'screens/draw_field_screen.dart';
 import 'screens/field_details_screen.dart';
 import 'screens/field_scans_screen.dart';
@@ -72,6 +73,7 @@ GoRouter buildRouter() => GoRouter(
         GoRoute(path: '/weather/:fieldId', builder: (_, s) => WeatherScreen(fieldId: s.pathParameters['fieldId']!)),
         GoRoute(path: '/soil/:fieldId', builder: (_, s) => SoilCardScreen(fieldId: s.pathParameters['fieldId']!)),
         GoRoute(path: '/yield/:fieldId', builder: (_, s) => YieldScreen(fieldId: s.pathParameters['fieldId']!)),
+        GoRoute(path: '/health/:fieldId', builder: (_, s) => CropHealthScreen(fieldId: s.pathParameters['fieldId']!)),
         GoRoute(path: '/intercrop/:fieldId', builder: (_, s) => IntercropScreen(fieldId: s.pathParameters['fieldId']!)),
         GoRoute(path: '/scans', builder: (_, __) => const FieldScansScreen()),
         GoRoute(path: '/scans/:fieldId', builder: (_, s) => FieldScansScreen(fieldId: s.pathParameters['fieldId']!)),

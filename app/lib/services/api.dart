@@ -8,6 +8,7 @@ import '../geo.dart';
 import '../i18n.dart';
 import '../mandi.dart';
 import '../models.dart';
+import '../ndvi.dart';
 
 SupabaseClient get sb => Supabase.instance.client;
 
@@ -53,6 +54,10 @@ class Api {
 
   static Future<Map<String, dynamic>> weather(String fieldId, {bool refresh = false}) =>
       _fn('weather', {'field_id': fieldId, 'refresh': refresh});
+
+  /// Sentinel-2 greenness of a field (cached on the server for two days).
+  static Future<CropHealth> cropHealth(String fieldId, {bool refresh = false}) async =>
+      CropHealth.fromJson(await _fn('crop-health', {'field_id': fieldId, 'refresh': refresh}));
 
   static Future<Map<String, dynamic>> advise(String fieldId, String type, {bool refresh = false}) =>
       _fn('advise', {'field_id': fieldId, 'type': type, 'language': L.lang.value, 'refresh': refresh});

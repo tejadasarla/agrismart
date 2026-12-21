@@ -112,6 +112,22 @@ Tick each one on a real phone or the emulator (set the emulator's location to yo
 - [ ] Log out → log in again → your field is still there
 - [ ] Supabase Table Editor: your row is in `fields`, `advisories` has entries, `disease_scans` has your scans; Storage → `leaf-images` has the photos
 
+## Part F — Satellite crop health (optional, 15 min)
+
+The **Crop health (satellite)** screen (Field details → Crop health) shows Sentinel-2 greenness (NDVI) for the field, weak patches and the season's trend. The pictures come free from the Copernicus Data Space Ecosystem (CDSE): 10 000 requests and 10 000 processing units a month, about 2 units per field refresh, cached for 2 days.
+
+1. Make a free account at https://dataspace.copernicus.eu (Register).
+2. Open the Sentinel Hub dashboard: https://shapps.dataspace.copernicus.eu/dashboard → **User settings** → **OAuth clients** → **Create**. Give it a name (e.g. `agrismart`), pick **Never expire**, and click Create. Copy the **client ID** and **client secret** right away: the secret is shown only once.
+3. Supabase dashboard → **Edge Functions** → **Secrets** → add `CDSE_CLIENT_ID` and `CDSE_CLIENT_SECRET` with those values. (Don't paste them into chat or commit them.)
+4. From `D:\major project`:
+
+```bash
+npx supabase db push                                         # adds the crop_health table
+npx supabase functions deploy crop-health --no-verify-jwt
+```
+
+**Check:** open a field → **Crop health (satellite)**. The first load takes 5–15 seconds.
+
 ## What's built vs. what's next
 
 **Built:** login, onboarding, English/Hindi, field drawing on satellite map with acres, field list/details/edit/delete, 7-day weather, irrigation, crop recommendation (trained model), fertilizer plan, scheme list + personal tracker with dates, and the **leaf check** (phone model for maize/tomato/potato, works offline; Gemini second opinion for every crop; history of past checks). Server: database with row-level security, `weather` (cached), `advise` (rules + Gemini explanation), `diagnose` (phone model + Gemini fusion).
@@ -125,3 +141,4 @@ Tick each one on a real phone or the emulator (set the emulator's location to yo
 - The crop model's dataset has no groundnut or wheat, and its "rainfall" input is approximated with the last 30 days of rain.
 - Scheme details were checked on 2 Dec 2026; recheck before your demo.
 - Phone-number OTP login needs a paid SMS provider, so this build uses email + password.
+- Crop health uses Sentinel-2 at 10 m per pixel, so a 1-acre field is only about 40 squares, and clouds hide fields for weeks in the monsoon. "Weak patches" means weaker than the rest of the same field (NDVI 0.1 below its average); it shows where to look, not why.
